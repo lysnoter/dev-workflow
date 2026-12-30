@@ -1,0 +1,6 @@
+# Tier 2 / Tier 3 local workflow artifacts (never commit to default branch)
+.dev-workflow/
+
+# Python bytecode
+__pycache__/
+*.pyc

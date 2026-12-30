@@ -1,0 +1,9 @@
+name: dev-align
+description: 需求起步对齐与风险定级：先查仓库事实再做反向澄清，按双旋钮（对齐深度 × 把关强度）和确定性高风险路径判定流程，按需输出一屏决策卡或一页契约并锁定验收条件。
+intro: |
+  在修改代码前执行本流程，将需求边界、风险把关档位与本次必过验收条件收敛清楚，获得拍板后再进入实现。
+atoms:
+  - common-guardrails
+  - align-clarify
+  - align-routing
+  - align-artifact

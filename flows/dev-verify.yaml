@@ -1,0 +1,10 @@
+name: dev-verify
+description: 代码实现后的实跑验收与独立证伪：按证据铁律新鲜运行 verify，核查关联测试覆盖与测试削弱篡改，拉起零上下文对抗证伪（无子代理客户端自动输出干净会话提示词），输出一屏风险验收报告。
+intro: |
+  在提交或合入默认分支前执行本流程，用最终代码状态下的新鲜运行证据与零上下文独立视角守住质量底线。
+atoms:
+  - common-guardrails
+  - verify-evidence
+  - verify-tamper
+  - verify-falsify
+  - verify-report

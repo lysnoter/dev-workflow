@@ -1,0 +1,32 @@
+# `dev-workflow`
+
+面向长期演进生产代码库的 **核心协议技术栈无关、Agent 无关、渐进式演进** AI 研发工作流框架。
+
+设计总纲见 [`FRAMEWORK.md`](./FRAMEWORK.md)。
+
+## 目录结构
+
+```text
+dev-workflow/
+├── FRAMEWORK.md          # 总架构蓝图
+├── atoms/                # [维护态] 极细原子积木（100% 通用；每块必须声明 prevents: 防哪种失败）
+├── flows/                # 编排清单（声明对外入口技能由哪些 atoms 组装）
+├── scripts/build.py      # 零依赖静态装配脚本（Python 3 stdlib）
+├── dist/                 # [运行态] 静态生成的自包含 SKILL.md（直接软链到各 Agent 客户端）
+└── examples/             # [渐进参考] 零基重建 AGENTS.md 模板、verify v0.1 骨架、客户端安装命令
+```
+
+## 修改与重新装配
+
+修改任意 `atoms/*.md` 或 `flows/*.yaml` 后，运行：
+
+```bash
+python3 scripts/build.py          # 重新生成 dist/*/SKILL.md
+python3 scripts/build.py --check  # 校验 dist/ 与源码是否一致
+```
+
+## 快速开始（渐进式冷启动）
+
+1. **安装入口技能**：按 [`examples/install-clients.md`](./examples/install-clients.md) 将 `dist/dev-align` 和 `dist/dev-verify` 软链到你使用的客户端技能目录。
+2. **业务仓零基清理**：把试点仓库的旧上下文整体迁至 `bak/`，复制 [`examples/AGENTS.zero-base.md`](./examples/AGENTS.zero-base.md) 到仓库根目录作为极简 `AGENTS.md`。
+3. **直接拿真实需求开跑**：用 `dev-align` 对齐当前需求并拍板（把“顺手封装 `verify` v0.1 脚本并跑绿”写入验收条件）→ 实现并边踩坑边补上下文 → 用 `dev-verify` 实跑验收。
