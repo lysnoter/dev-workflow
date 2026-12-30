@@ -1,0 +1,10 @@
+name: dev-compound
+description: 仅在用户显式手动调用时使用。复盘当前会话流程与实现结果，诊断当前被开发仓库的底座缺口（缺失上下文补 Tier 1、Bug-to-Test、重复机械错下沉 verify/CI、实现减法体检），默认纯只读输出一屏编号提案，经拍板后最小落地。
+disable-model-invocation: true
+intro: |
+  在渐进开发中途遇坑或需求收尾时由用户手动调用，基于会话与仓库现场提炼当前仓库的底座复利提案，绝不未经拍板修改文件。
+atoms:
+  - common-guardrails
+  - evolve-collect
+  - compound-diagnose
+  - evolve-propose

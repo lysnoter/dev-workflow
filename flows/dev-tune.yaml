@@ -1,0 +1,10 @@
+name: dev-tune
+description: 仅在用户显式手动调用时使用。审计当前会话中工作流流程与实现结果的摩擦与漏坑，按“先删冗余→再下沉校验→最后最小增改”原则产出工作流/积木调优提案与轻量体感复盘，默认纯只读，经拍板后才落地。
+disable-model-invocation: true
+intro: |
+  在渐进开发中途感到流程摩擦或需求收尾时由用户手动调用，基于会话与仓库现场诊断工作流本身并产出反膨胀优化提案，绝不未经拍板修改文件。
+atoms:
+  - common-guardrails
+  - evolve-collect
+  - tune-diagnose
+  - evolve-propose

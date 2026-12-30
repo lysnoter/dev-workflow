@@ -27,6 +27,6 @@ python3 scripts/build.py --check  # 校验 dist/ 与源码是否一致
 
 ## 快速开始（渐进式冷启动）
 
-1. **安装入口技能**：按 [`examples/install-clients.md`](./examples/install-clients.md) 将 `dist/dev-align` 和 `dist/dev-verify` 软链到你使用的客户端技能目录。
+1. **安装入口技能**：按 [`examples/install-clients.md`](./examples/install-clients.md) 将 `dist/` 下的入口技能（常规入口 `dev-align`、`dev-verify`，以及仅手动调用的 `dev-compound`、`dev-tune`）软链到你使用的客户端技能目录。
 2. **业务仓零基清理**：把试点仓库的旧上下文整体迁至 `bak/`，复制 [`examples/AGENTS.zero-base.md`](./examples/AGENTS.zero-base.md) 到仓库根目录作为极简 `AGENTS.md`。
-3. **直接拿真实需求开跑**：用 `dev-align` 对齐当前需求并拍板（把“顺手封装 `verify` v0.1 脚本并跑绿”写入验收条件）→ 实现并边踩坑边补上下文 → 用 `dev-verify` 实跑验收。
+3. **直接拿真实需求开跑**：用 `dev-align` 对齐当前需求并拍板（把“顺手封装 `verify` v0.1 脚本并跑绿”写入验收条件）→ 实现并边踩坑边补上下文 → 用 `dev-verify` 实跑验收；在开发途中遇坑或需求收尾时，按需手动调用 `dev-compound`（沉淀当前仓底座复利）与 `dev-tune`（调优工作流与积木本身）。
