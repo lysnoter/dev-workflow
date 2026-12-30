@@ -1,0 +1,11 @@
+name: dev-evolve
+description: 仅在用户显式手动调用时使用（仅本仓生效）。面向本工作流仓库自身的自演进复合复盘，合并诊断本仓底座/脚本与工作流积木的摩擦与缺口，按“先删冗余→再下沉校验→最后最小增改”输出一屏编号提案，默认纯只读，经拍板后本仓落地。
+disable-model-invocation: true
+scope: local
+intro: |
+  在本工作流仓库自维护的开发途中或任务收尾时由用户手动调用，基于会话与仓库现场统一输出底座与工作流的反膨胀优化提案，绝不未经拍板修改文件。
+atoms:
+  - common-guardrails
+  - evolve-collect
+  - evolve-self-diagnose
+  - evolve-propose

@@ -20,12 +20,14 @@ ROOT = Path(__file__).resolve().parent.parent
 ATOMS_DIR = ROOT / "atoms"
 FLOWS_DIR = ROOT / "flows"
 DIST_DIR = ROOT / "dist"
+LOCAL_SKILLS_DIR = ROOT / ".agents" / "skills"
 
 # 每个 atoms/*.md 首行必须声明 id 与 prevents（遵循规则可删除元原则）
 ATOM_HEADER_RE = re.compile(
     r"^<!--\s*atom:\s*(?P<id>[a-z0-9-]+)\s*\|\s*prevents:\s*(?P<prevents>.+?)\s*-->$"
 )
 REQUIRED_FLOW_FIELDS = ("name", "description", "atoms")
+VALID_SCOPES = ("dist", "local")
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class FlowManifest:
     atoms: tuple[str, ...]
     intro: str = ""
     disable_model_invocation: bool = False
+    scope: str = "dist"
     source_file: str = ""
 
 
@@ -135,12 +138,20 @@ def parse_flow_yaml(path: Path) -> FlowManifest:
         source_name=path.name,
     )
 
+    # scope=local 用于仅当前仓库自举的私有技能，输出到 .agents/skills/ 而不污染对外 dist/
+    raw_scope = raw_fields.get("scope", "dist")
+    if not isinstance(raw_scope, str) or raw_scope not in VALID_SCOPES:
+        raise ValueError(
+            f"{path.name}: 'scope' must be one of {VALID_SCOPES}, got {raw_scope!r}"
+        )
+
     return FlowManifest(
         name=name,
         description=description,
         atoms=tuple(str(atom_id) for atom_id in atom_ids),
         intro=intro.strip(),
         disable_model_invocation=disable_model_invocation,
+        scope=raw_scope,
         source_file=path.name,
     )
 
@@ -191,7 +202,7 @@ def _render_frontmatter(manifest: FlowManifest) -> list[str]:
     return lines
 
 
-def render_skill(flow_path: Path) -> tuple[str, str]:
+def render_skill(flow_path: Path) -> tuple[FlowManifest, str]:
     """将 flow 清单与其引用的全部原子积木静态拼接为完整 SKILL.md 文本。"""
     manifest = parse_flow_yaml(flow_path)
 
@@ -210,7 +221,7 @@ def render_skill(flow_path: Path) -> tuple[str, str]:
     for atom_id in manifest.atoms:
         sections.extend(["", "---", "", load_atom(atom_id)])
 
-    return manifest.name, "\n".join(sections).rstrip() + "\n"
+    return manifest, "\n".join(sections).rstrip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -218,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Check that dist/ is up to date without writing files.",
+        help="Check that generated skills are up to date without writing files.",
     )
     args = parser.parse_args(argv)
 
@@ -228,10 +239,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     out_of_sync: list[str] = []
+    used_atoms: set[str] = set()
     for flow_path in flow_files:
-        name, expected_content = render_skill(flow_path)
+        manifest, expected_content = render_skill(flow_path)
+        used_atoms.update(manifest.atoms)
         expected_bytes = expected_content.encode("utf-8")
-        target = DIST_DIR / name / "SKILL.md"
+        output_root = LOCAL_SKILLS_DIR if manifest.scope == "local" else DIST_DIR
+        target = output_root / manifest.name / "SKILL.md"
 
         if args.check:
             # 逐字节比对（UTF-8 + LF）：同时拦截“源码改动忘重跑构建”和“手改 dist/（含换行符漂移）”
@@ -244,10 +258,24 @@ def main(argv: list[str] | None = None) -> int:
             line_count = len(expected_content.splitlines())
             print(f"built {target.relative_to(ROOT)} ({line_count} lines)")
 
+    # 校验全量 atoms/*.md 的 prevents 元数据，并拦截未被任何 flow 引用的孤儿积木
+    unused_atoms = sorted({p.stem for p in ATOMS_DIR.glob("*.md")} - used_atoms)
+    for atom_id in unused_atoms:
+        load_atom(atom_id)
+
+    has_error = False
+    if unused_atoms:
+        print("Unused atoms:", ", ".join(unused_atoms), file=sys.stderr)
+        has_error = True
+
+    if args.check and out_of_sync:
+        print("Out of sync:", ", ".join(out_of_sync), file=sys.stderr)
+        has_error = True
+
+    if has_error:
+        return 1
+
     if args.check:
-        if out_of_sync:
-            print("Out of sync:", ", ".join(out_of_sync), file=sys.stderr)
-            return 1
         print(f"All {len(flow_files)} generated skills are up to date.")
 
     return 0

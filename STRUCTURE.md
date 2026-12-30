@@ -7,12 +7,12 @@
 ```text
 dev-workflow/
 ├── .gitignore                        # 忽略本地临时工作件（.dev-workflow/）与 Python 字节码缓存
-├── .agents/                          # [仅本仓自举] 仓库级技能软链目录（不污染全局客户端技能）
+├── .agents/                          # [仅本仓自举] 仓库级技能目录（不污染全局客户端技能）
 │   └── skills/
 │       ├── dev-align -> ../../dist/dev-align
 │       ├── dev-verify -> ../../dist/dev-verify
-│       ├── dev-compound -> ../../dist/dev-compound
-│       └── dev-tune -> ../../dist/dev-tune
+│       └── dev-evolve/
+│           └── SKILL.md              # [自动生成 · 仅本仓/仅手动] 由 flows/dev-evolve.yaml (scope: local) 生成
 ├── AGENTS.md                         # [L0 唯一入口 / L3] 仓库契约指针、verify 命令、L3 高风险路径与 7 条红线
 ├── FRAMEWORK.md                      # 架构总纲（厚仓库底座 + 轻自适应流程设计规范）
 ├── README.md                         # 项目简介、常用构建命令与渐进式冷启动快速开始
@@ -30,13 +30,15 @@ dev-workflow/
 │   ├── evolve-collect.md             # 渐进复盘共用：仓库确定性现场 + 限次高信号日志探测 + 降级与来源声明
 │   ├── compound-diagnose.md          # 底座复利诊断：缺失上下文补 Tier 1、Bug-to-Test、规则下沉与实现减法
 │   ├── tune-diagnose.md              # 工作流自调优审计：流程摩擦/漏坑、删→沉→增反膨胀提案与轻量体感复盘
+│   ├── evolve-self-diagnose.md       # 自托管工作流仓合流诊断：合并底座/脚本与流程/积木双视角及轻量复盘
 │   └── evolve-propose.md             # 渐进复盘共用：默认纯只读一屏编号提案、拍板闸门与跨仓安全草稿
 │
 ├── flows/                            # [L3] 入口编排清单（声明对外技能元信息与静态组装的 atoms 顺序）
 │   ├── dev-align.yaml                # 需求对齐与风险定级入口编排
 │   ├── dev-verify.yaml               # 实跑验收与零上下文证伪入口编排
 │   ├── dev-compound.yaml             # [仅手动] 当前仓底座复利与实现体检入口编排（disable-model-invocation: true）
-│   └── dev-tune.yaml                 # [仅手动] 工作流与积木自调优入口编排（disable-model-invocation: true）
+│   ├── dev-tune.yaml                 # [仅手动] 工作流与积木自调优入口编排（disable-model-invocation: true）
+│   └── dev-evolve.yaml               # [仅本仓/仅手动] 本仓自演进复合入口编排（scope: local，输出到 .agents/skills/）
 │
 ├── scripts/
 │   └── build.py                      # [L3] 零外部依赖 Python 3 静态装配与校验脚本（--check 即本仓 verify）
@@ -65,3 +67,4 @@ dev-workflow/
 | `dist/dev-verify/SKILL.md` | 自动 / 手动 | `dev-verify.yaml` | `common-guardrails` → `verify-evidence` → `verify-tamper` → `verify-falsify` → `verify-report` |
 | `dist/dev-compound/SKILL.md` | **仅手动调用** | `dev-compound.yaml` | `common-guardrails` → `evolve-collect` → `compound-diagnose` → `evolve-propose` |
 | `dist/dev-tune/SKILL.md` | **仅手动调用** | `dev-tune.yaml` | `common-guardrails` → `evolve-collect` → `tune-diagnose` → `evolve-propose` |
+| `.agents/skills/dev-evolve/SKILL.md` | **仅本仓 / 仅手动** | `dev-evolve.yaml` (`scope: local`) | `common-guardrails` → `evolve-collect` → `evolve-self-diagnose` → `evolve-propose` |
