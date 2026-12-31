@@ -4,9 +4,9 @@
 
 ## 仓库契约指针
 
-- **统一验收命令（`verify`）**：`python3 scripts/build.py --check`
-  - 校验 `atoms/*.md` 的 `prevents:` 元数据、`flows/*.yaml` 合法性及 `dist/*/SKILL.md` 与源码完全同步。
-  - **覆盖说明**：本仓当前无单元测试，改动 `scripts/build.py` 禁止免审 diff，须人工核查。
+- **统一验收命令（`verify`）**：`python3 scripts/build.py --check && python3 -m unittest discover -s tests -q`
+  - 校验 `atoms/*.md` 的 `prevents:` 元数据、`flows/*.yaml` 合法性、`dist/*/SKILL.md` 与源码逐字节同步及孤儿产物拦截，并运行 `tests/test_build.py` 负向与边界单测。
+  - **覆盖说明**：`scripts/build.py` 已有标准库单元测试守护核心解析与门禁，但仍锁 L3 路径，改动须人工核查核心 diff。
 - **高风险路径清单**：见下方「L3 高风险路径」内联表（暂不拆独立 `REVIEW.md`）。
 - **活知识文档**：设计总纲与边界见 `FRAMEWORK.md`；目录说明与客户端接入见 `README.md` 与 `examples/install-clients.md`。
 
@@ -15,12 +15,13 @@
 - `atoms/*.md`：维护态原子积木（单职责、100% 通用）。
 - `flows/*.yaml`：入口编排清单（声明每个对外技能由哪些 `atoms` 静态组装）。
 - `scripts/build.py`：零外部依赖 Python 3 静态装配与校验脚本。
+- `tests/test_build.py`：`scripts/build.py` 的零外部依赖标准库单元测试（聚焦解析边界与门禁不变量）。
 - `dist/<skill>/SKILL.md`：运行态静态生成产物（直链各客户端，**禁止手改**）。
 - `examples/`：渐进期落地参考模板与客户端接入说明（与核心积木物理隔离）。
 
 ```bash
-python3 scripts/build.py          # 重新装配 dist/*/SKILL.md
-python3 scripts/build.py --check  # verify：校验元数据与 dist/ 同步状态
+python3 scripts/build.py                                                       # 重新装配 dist/*/SKILL.md
+python3 scripts/build.py --check && python3 -m unittest discover -s tests -q   # verify：校验同步与运行单测
 ```
 
 ## L3 高风险路径（命中即锁 L3，AI 无降档裁量权）

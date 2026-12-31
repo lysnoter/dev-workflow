@@ -27,6 +27,14 @@ ATOM_HEADER_RE = re.compile(
     r"^<!--\s*atom:\s*(?P<id>[a-z0-9-]+)\s*\|\s*prevents:\s*(?P<prevents>.+?)\s*-->$"
 )
 REQUIRED_FLOW_FIELDS = ("name", "description", "atoms")
+ALLOWED_FLOW_FIELDS = (
+    "name",
+    "description",
+    "intro",
+    "atoms",
+    "disable-model-invocation",
+    "scope",
+)
 VALID_SCOPES = ("dist", "local")
 
 
@@ -88,6 +96,13 @@ def _parse_optional_bool(raw: object, *, field: str, source_name: str) -> bool:
     return raw.lower() == "true"
 
 
+def _unquote_scalar(value: str) -> str:
+    """仅剥离首尾成对引号，避免误截断值内部末尾自带的引号。"""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
+
+
 def parse_flow_yaml(path: Path) -> FlowManifest:
     """手写解析最小 YAML 子集并校验必填字段（不引入 PyYAML 以守住零外部依赖红线）。"""
     raw_fields: dict[str, object] = {}
@@ -106,12 +121,19 @@ def parse_flow_yaml(path: Path) -> FlowManifest:
             )
 
         key, rest = (part.strip() for part in raw_line.split(":", 1))
+        if key not in ALLOWED_FLOW_FIELDS:
+            raise ValueError(
+                f"{path.name}:{idx + 1}: unknown field '{key}' "
+                f"(allowed: {', '.join(ALLOWED_FLOW_FIELDS)})"
+            )
+        if key in raw_fields:
+            raise ValueError(f"{path.name}:{idx + 1}: duplicate field '{key}'")
         if rest == "|":
             raw_fields[key], idx = _read_block_scalar(lines, idx + 1)
         elif rest == "":
             raw_fields[key], idx = _read_string_list(lines, idx + 1)
         else:
-            raw_fields[key] = rest.strip('"').strip("'")
+            raw_fields[key] = _unquote_scalar(rest)
             idx += 1
 
     for field in REQUIRED_FLOW_FIELDS:
@@ -125,6 +147,10 @@ def parse_flow_yaml(path: Path) -> FlowManifest:
 
     if not isinstance(name, str):
         raise ValueError(f"{path.name}: 'name' must be a string")
+    if name != path.stem:
+        raise ValueError(
+            f"{path.name}: 'name' ({name!r}) must match filename stem ({path.stem!r})"
+        )
     if not isinstance(description, str):
         raise ValueError(f"{path.name}: 'description' must be a string")
     if not isinstance(intro, str):
@@ -240,9 +266,12 @@ def main(argv: list[str] | None = None) -> int:
 
     out_of_sync: list[str] = []
     used_atoms: set[str] = set()
+    declared_dist_skills: set[str] = set()
     for flow_path in flow_files:
         manifest, expected_content = render_skill(flow_path)
         used_atoms.update(manifest.atoms)
+        if manifest.scope == "dist":
+            declared_dist_skills.add(manifest.name)
         expected_bytes = expected_content.encode("utf-8")
         output_root = LOCAL_SKILLS_DIR if manifest.scope == "local" else DIST_DIR
         target = output_root / manifest.name / "SKILL.md"
@@ -263,9 +292,25 @@ def main(argv: list[str] | None = None) -> int:
     for atom_id in unused_atoms:
         load_atom(atom_id)
 
+    # 拦截 dist/ 下已从 flows/*.yaml 移除的残留技能目录（忽略普通文件与隐藏目录，不触碰 .agents/skills/ 本地软链）
+    actual_dist_dirs = (
+        {
+            p.name
+            for p in DIST_DIR.iterdir()
+            if p.is_dir() and not p.name.startswith(".")
+        }
+        if DIST_DIR.is_dir()
+        else set()
+    )
+    orphan_dist_dirs = sorted(actual_dist_dirs - declared_dist_skills)
+
     has_error = False
     if unused_atoms:
         print("Unused atoms:", ", ".join(unused_atoms), file=sys.stderr)
+        has_error = True
+
+    if orphan_dist_dirs:
+        print("Orphan dist dirs:", ", ".join(orphan_dist_dirs), file=sys.stderr)
         has_error = True
 
     if args.check and out_of_sync:

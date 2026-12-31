@@ -1,0 +1,10 @@
+name: dev-onboard
+description: 仅在用户显式手动调用时使用。梳理当前仓库会被 AI 自动加载的规约文档及引用文档，对照真实代码严苛淘金并输出精简迁移方案；拍板后归档旧文档至 bak/ 并重建符合 dev-workflow 的极简上下文底座。
+disable-model-invocation: true
+intro: |
+  将已有项目接入 dev-workflow 时由用户手动调用，先纯只读盘点与评估现有 AI 规约上下文，经人类拍板后再归档旧文档并重建精简底座。
+atoms:
+  - common-guardrails
+  - onboard-scan
+  - onboard-audit
+  - onboard-migrate
